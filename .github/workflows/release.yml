@@ -72,6 +72,9 @@ jobs:
           $skip = $exists -and (-not $force)
           "skip=$($skip.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
           Write-Host ('Release ' + $tag + ' 已存在: ' + $exists + '，跳过: ' + $skip)
+          # gh release view exits 1 when the release is new; do not let that
+          # lingering native exit code fail an otherwise successful step.
+          exit 0
 
       - name: Update version examples in docs
         if: steps.exists.outputs.skip != 'true'
