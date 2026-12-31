@@ -159,13 +159,13 @@ Electron 的 Authenticode 签名覆盖 exe 而非 asar，因此程序仍能正�
 
 | 补丁 | 作用 |
 | --- | --- |
-| 可写路径 | `DSH_HOME`、`TEMP`/`TMP`、Electron `userData`/`sessionData`、`defaultDshHome()` 全部指向 exe 同级 |
+| 可写路径 | `DSH_HOME`、`TEMP`/`TMP`、Electron `temp`/`downloads`/`userData`/`sessionData`、`defaultDshHome()` 全部指向 exe 同级 |
 | Host 用户目录 | `USERPROFILE`→`<exe>\home`，`LOCALAPPDATA`→`<exe>\home\AppData\Local`，`HOME` 保持真实用户以兼容 git/ssh |
 | 默认工作区 | 首次运行落在 `.dsh\workspace`，不再写「文档」 |
 | 协议注册 | `dsh://` 关联改为可选，默认不写注册表 |
 | 更新 | 禁用官方 updater，替换为解包式的便携更新流程 |
 
-完整说明见 [docs/how-it-works.md](docs/how-it-works.md)。
+完整说明见 [docs/how-it-works.md](docs/how-it-works.md)；0.4.0-rc.2 相比 0.2.2-rc.5 的官方变化与路径/注册表审计见 [docs/v0.4.0-audit.md](docs/v0.4.0-audit.md)。
 
 ## 🔐 安全
 
@@ -185,6 +185,19 @@ Electron 的 Authenticode 签名覆盖 exe 而非 asar，因此程序仍能正�
 
 程序自身不会：不写注册表（除非你显式开启协议注册），可写数据都在 exe 同级。
 例外是你自己安装的第三方插件——如果它硬编码 `%APPDATA%` 或绝对路径，仍可能写到系统盘。
+
+</details>
+
+<details>
+<summary><b>0.4.0-rc.2 相比 0.2.2-rc.5 新增了哪些数据路径或注册表写入？</b></summary>
+
+- 会话全文搜索索引默认在 `.dsh\cache\session-search\`；可选的 SQLite 会话数据库位于 `.dsh` 下的会话存储目录。
+- CUA 动画着色器缓存读取 `LOCALAPPDATA`，已由 Host 重定向到 `<exe>\home\AppData\Local`。
+- 新增的 SSH 执行主机只把守护进程装到**远端** `~/.cache/dsh/`；本机目录由 `USERPROFILE` 重定向。
+- 官方 0.4.0 没有新增注册表写入；唯一的 `dsh://` 协议注册仍默认禁用。其余注册表访问（App Paths、Windows 版本、MachineGuid、HTTP 关联）均为只读。
+- `APPDATA` 保持真实目录以兼容系统工具；第三方插件、MCP 服务器或外部 CLI 若不按 `USERPROFILE`/`LOCALAPPDATA` 走，仍可能写到 C 盘。
+
+详细的数字、路径与边界见 [docs/v0.4.0-audit.md](docs/v0.4.0-audit.md)。
 
 </details>
 

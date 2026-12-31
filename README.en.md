@@ -172,13 +172,13 @@ starts — and because the UI code is modified, this build is unofficial.
 
 | Patch | Effect |
 | --- | --- |
-| Writable paths | `DSH_HOME`, `TEMP`/`TMP`, Electron `userData`/`sessionData` and `defaultDshHome()` point next to the exe |
+| Writable paths | `DSH_HOME`, `TEMP`/`TMP`, Electron `temp`/`downloads`/`userData`/`sessionData` and `defaultDshHome()` point next to the exe |
 | Host home | `USERPROFILE`→`<exe>\home`, `LOCALAPPDATA`→`<exe>\home\AppData\Local`, `HOME` stays the real profile for git/ssh |
 | First-run workspace | created under `.dsh\workspace` instead of Documents |
 | Protocol | `dsh://` registration becomes opt-in; no registry writes by default |
 | Updates | official updater disabled, replaced by the extract-based portable flow |
 
-Full details in [docs/how-it-works.md](docs/how-it-works.md).
+Full details in [docs/how-it-works.md](docs/how-it-works.md); the official changes and path/registry audit for 0.4.0-rc.2 versus 0.2.2-rc.5 are in [docs/v0.4.0-audit.md](docs/v0.4.0-audit.md).
 
 ## 🔐 Security
 
@@ -199,6 +199,19 @@ Report vulnerabilities privately through GitHub Security Advisories; see [SECURI
 The application does not: no registry writes (unless you explicitly opt into protocol registration) and all
 writable data sits next to the exe. The exception is third-party plugins — a plugin that hardcodes `%APPDATA%` or
 absolute paths can still write outside the package.
+
+</details>
+
+<details>
+<summary><b>What data paths or registry writes did 0.4.0-rc.2 add compared with 0.2.2-rc.5?</b></summary>
+
+- The session full-text search index defaults to `.dsh\cache\session-search\`; the optional SQLite session database lives under the session storage directory inside `.dsh`.
+- The CUA animation shader cache reads `LOCALAPPDATA`, which the Host redirects to `<exe>\home\AppData\Local`.
+- The new SSH execution host installs its daemon only on the **remote** side under `~/.cache/dsh/`; the local home is redirected through `USERPROFILE`.
+- Official 0.4.0 adds no registry writes; the only write, the `dsh://` protocol registration, stays disabled by default. The other registry accesses (App Paths, Windows version, MachineGuid, HTTP associations) are read-only.
+- `APPDATA` remains the real profile for compatibility with system tools; third-party plugins, MCP servers or external CLIs that do not follow `USERPROFILE`/`LOCALAPPDATA` can still write to C:.
+
+Numbers, paths and limits are detailed in [docs/v0.4.0-audit.md](docs/v0.4.0-audit.md).
 
 </details>
 

@@ -6,9 +6,13 @@
 
 基于上游 `0.4.0-rc.2` payload 自动打包发布。
 
-- payload：`0.4.0-rc.2`，构建时校验 Authenticode 签名与 feed 公布的 SHA-512。
-- 官方 feed 已指向该版本。
-- 便携补丁锚点匹配，asar 清单自检通过。
+- payload：`0.4.0-rc.2`，构建时校验 Authenticode 签名与 feed 公布的 SHA-512；内置 Node 升至 `24.22.3`，默认更新通道改为 `stable`。
+- 相对 `0.2.2-rc.5` 的量级变化：`app.asar` 约 199.4 MB → 236.9 MB，packed 条目 21,722 → 23,579，`node_modules` 包 587 → 653（新增 85、移除 19），Release zip 396.0 MB → 412.8 MB。
+- 上游新增特性（摘要）：会话全文搜索、辅助模型配置、多目录工作区、可选 SQLite 会话存储/搜索后端、CUA/SSH 执行主机/设备目录/朗读语音等；详见 [docs/v0.4.0-audit.md](docs/v0.4.0-audit.md)。
+- 补丁适配：Host 环境锚点同时兼容 0.2.x 的 `this.environment` 与 0.4.x 的局部 `environment`；工作区、协议与 `defaultDshHome()` 锚点未变；21,820 个未改动文件逐字节一致，asar 清单自检通过。
+- 路径加固：主进程新增显式 `app.setPath("temp", <exe>\@deepseek-aidsh-desktop-updater\temp)` 与 `app.setPath("downloads", <exe>\downloads)`，与 `userData`/`sessionData` 重定向一起覆盖 `app.getPath` 的所有可写目录。
+- 官方路径审计：新增的会话搜索索引在 `.dsh\cache\session-search\`，可选 SQLite 数据库在会话存储根目录；CUA 动画着色器缓存走 `LOCALAPPDATA` 重定向；SSH 守护进程在远端 `~/.cache/dsh/`；0.4.0 未新增注册表写入（协议注册仍默认禁用，其余注册表访问均为只读）。边界与 WSL 例外见审计文档。
+- CI/CD：新增每小时检查官方 feed 的 `release-portable` 流水线（构建、校验、启动自检、发布 latest Release、失败自动开 issue）与推送/PR 的 `ci` 补丁锚点检查；版本文档自动更新。
 
 ## v0.2.2-rc.5（2026-11-19）
 

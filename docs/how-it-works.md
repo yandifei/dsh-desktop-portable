@@ -20,6 +20,8 @@
 | --- | --- |
 | `DSH_HOME` | `<root>\.dsh` |
 | `TEMP`、`TMP` | `<root>\@deepseek-aidsh-desktop-updater\temp` |
+| Electron `temp` | `<root>\@deepseek-aidsh-desktop-updater\temp` |
+| Electron `downloads` | `<root>\downloads` |
 | `DSH_WE_DATA_DIR` | `<root>\.dsh\plugin-data\wallpaper-engine` |
 | `DSH_WE_CACHE_DIR` | `<root>\@deepseek-aidsh-desktop-updater\wallpaper-engine-cache` |
 | Electron `userData` / `sessionData` | `<root>\@deepseek-ai\dsh-desktop` |
@@ -34,6 +36,8 @@ Host（以及它派生的所有插件、agent 子进程）会收到：
 - `USERPROFILE` = `<root>\home`，于是 `os.homedir()` 和 `~` 都落在盘上；
 - `LOCALAPPDATA` = `<root>\home\AppData\Local`，pnpm 状态之类的缓存留在盘上；
 - `HOME` = 真实用户目录，保证 git/ssh 配置照常可用。
+
+补丁同时兼容 0.2.x 的 `this.environment` 与 0.4.x 的局部变量 `environment` 两种写法。
 
 ### 3. 首次工作区
 
@@ -71,8 +75,11 @@ if (process.env.DSH_DESKTOP_REGISTER_PROTOCOL === '1') app.setAsDefaultProtocolC
 | `.dsh\` | DSH_HOME：会话、设置、凭据、插件、运行时 |
 | `.dsh\profiles\desktop\node_modules` | 插件管理安装的插件 |
 | `.dsh\cache\pnpm-store`、`.dsh\cache\pnpm-cache` | pnpm 下载库与元数据缓存（在 profile 里按相对路径配置） |
+| `.dsh\cache\session-search\` | 会话全文搜索索引（0.4.0 新增） |
 | `.dsh\plugin-data\` | 插件数据（壁纸引擎等） |
+| `downloads\` | 应用保存/下载的默认目录 |
 | `home\` | Host 用户目录：`.agents`、`.bili-ai`、`.npmrc`、`AppData\Local` |
+| `home\AppData\Local\DeepSeekHarness\cua\shaders\` | CUA 动画着色器缓存（0.4.0 新增，读取 `LOCALAPPDATA`） |
 | `@deepseek-ai\dsh-desktop\` | Electron Cookie、LocalStorage、快捷键、缓存 |
 | `@deepseek-aidsh-desktop-updater\` | 更新下载、暂存、临时文件、壁纸缓存 |
 

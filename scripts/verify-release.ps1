@@ -143,6 +143,8 @@ try {
                 @{ Path = 'lib/main.js'; Text = 'DSH_HOME ??=' },
                 @{ Path = 'lib/main.js'; Text = 'DSH_DESKTOP_REGISTER_PROTOCOL' },
                 @{ Path = 'lib/main.js'; Text = 'USERPROFILE: join(__dshPortableRoot, "home")' },
+                @{ Path = 'lib/main.js'; Text = 'app.setPath("temp"' },
+                @{ Path = 'lib/main.js'; Text = 'app.setPath("downloads"' },
                 @{ Path = 'dsh/node_modules/@deepseek-ai/dsh-api-workspace-controller/lib/types/default-directory.js'; Text = 'portableHome' },
                 @{ Path = 'dsh/node_modules/@deepseek-ai/dsh-api-workspace-controller/lib/index.js'; Text = 'portableHome' }
             )
