@@ -1,0 +1,175 @@
+name: release-portable
+
+# 每小时检查官方 feed：发现尚未发布的版本时，自动构建、校验、启动自检并发布。
+# 也支持手动触发（可强制重发）与推送 v* 标签。
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '上游版本，留空跟随官方 feed 最新，例如 0.4.0-rc.2'
+        required: false
+        default: ''
+      force:
+        description: '即使该版本 Release 已存在也重新构建并覆盖资产'
+        type: boolean
+        default: false
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: release-portable
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Resolve target version
+        id: target
+        shell: pwsh
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          $response = Invoke-WebRequest -Uri 'https://download.deepseek.com/dsh-desk/feeds/win-x64/nightly.yml' -UseBasicParsing -TimeoutSec 60
+          $text = if ($response.Content -is [byte[]]) { [Text.Encoding]::UTF8.GetString($response.Content) } else { [string]$response.Content }
+          $feedVersion = [regex]::Match($text, '(?m)^version:\s*(\S+)').Groups[1].Value
+          if (-not $feedVersion) { throw '无法读取官方 feed 的版本号' }
+          $version = $feedVersion
+          if ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF -like 'refs/tags/v*') {
+            $version = $env:GITHUB_REF.Substring('refs/tags/v'.Length)
+          } elseif ($env:INPUT_VERSION -and $env:INPUT_VERSION.Trim()) {
+            $version = $env:INPUT_VERSION.Trim() -replace '^v', ''
+          }
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "feed_version=$feedVersion" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host ('目标版本: ' + $version + '；官方 feed: ' + $feedVersion)
+
+      - name: Check existing release
+        id: exists
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_VERSION: ${{ steps.target.outputs.version }}
+          FORCE_INPUT: ${{ github.event.inputs.force }}
+        run: |
+          $tag = 'v' + $env:TARGET_VERSION
+          gh release view $tag 2>$null | Out-Null
+          $exists = ($LASTEXITCODE -eq 0)
+          $force = ($env:FORCE_INPUT -eq 'true') -or ($env:GITHUB_EVENT_NAME -eq 'push')
+          $skip = $exists -and (-not $force)
+          "skip=$($skip.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host ('Release ' + $tag + ' 已存在: ' + $exists + '，跳过: ' + $skip)
+
+      - name: Update version examples in docs
+        if: steps.exists.outputs.skip != 'true'
+        shell: pwsh
+        env:
+          TARGET_VERSION: ${{ steps.target.outputs.version }}
+          FEED_VERSION: ${{ steps.target.outputs.feed_version }}
+        run: ./scripts/update-release-docs.ps1 -Version $env:TARGET_VERSION -FeedVersion $env:FEED_VERSION
+
+      - name: Build portable package
+        if: steps.exists.outputs.skip != 'true'
+        shell: pwsh
+        env:
+          TARGET_VERSION: ${{ steps.target.outputs.version }}
+        run: ./scripts/build.ps1 -Version $env:TARGET_VERSION
+
+      - name: Verify package
+        if: steps.exists.outputs.skip != 'true'
+        shell: pwsh
+        env:
+          TARGET_VERSION: ${{ steps.target.outputs.version }}
+        run: |
+          $zip = 'dist\DSH-Desktop-Portable-' + $env:TARGET_VERSION + '-win-x64.zip'
+          ./scripts/verify-release.ps1 -Zip $zip
+
+      - name: Smoke test package
+        if: steps.exists.outputs.skip != 'true'
+        shell: pwsh
+        env:
+          TARGET_VERSION: ${{ steps.target.outputs.version }}
+        run: |
+          $zip = 'dist\DSH-Desktop-Portable-' + $env:TARGET_VERSION + '-win-x64.zip'
+          ./scripts/smoke-test.ps1 -Zip $zip -TimeoutSeconds 60
+
+      - name: Commit release docs
+        if: steps.exists.outputs.skip != 'true'
+        shell: pwsh
+        env:
+          TARGET_VERSION: ${{ steps.target.outputs.version }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add README.md README.en.md CHANGELOG.md docs scripts/smoke-test.ps1 scripts/build.ps1
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { Write-Host '文档无变化'; exit 0 }
+          git commit -m ('release: 打包 ' + $env:TARGET_VERSION)
+          git push origin HEAD:main
+
+      - name: Publish release
+        if: steps.exists.outputs.skip != 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_VERSION: ${{ steps.target.outputs.version }}
+          FEED_VERSION: ${{ steps.target.outputs.feed_version }}
+        run: |
+          $version = $env:TARGET_VERSION
+          $tag = 'v' + $version
+          $zip = 'dist\DSH-Desktop-Portable-' + $version + '-win-x64.zip'
+          $shaFile = $zip + '.sha256'
+          $hash = ((Get-Content $shaFile -Raw).Trim() -split '\s+')[0]
+          $notes = @(
+            ('DeepSeek Harness ' + $version + ' 的 Windows x64 便携版。'),
+            '',
+            '- 基于官方安装包构建，解包前已校验 Authenticode 签名。',
+            '- payload 已打便携补丁：所有可写路径留在 exe 同级目录。',
+            '- 下载后请比对附带的 .sha256。',
+            '- 非官方构建，与 DeepSeek 官方无关。'
+          )
+          if ($env:FEED_VERSION -and $env:FEED_VERSION -ne $version) {
+            $notes += ('- 官方更新通道仍是 ' + $env:FEED_VERSION + '，包内更新器不会自动升级也不会降级，需要手动下载覆盖。')
+          }
+          $notes += @('', '使用方法见 README.md，变更见 CHANGELOG.md。', '', ('SHA-256: ' + $hash))
+          $notesText = $notes -join "`n"
+          gh release view $tag 2>$null | Out-Null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $zip $shaFile --clobber
+            gh release edit $tag --title $tag --notes $notesText --latest
+          } else {
+            gh release create $tag $zip $shaFile --title $tag --notes $notesText --latest
+          }
+          if ($LASTEXITCODE -ne 0) { throw '发布 Release 失败' }
+
+      - name: Resolve failure issue
+        if: steps.exists.outputs.skip != 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_VERSION: ${{ steps.target.outputs.version }}
+        run: ./scripts/ci-resolve-issue.ps1 -Version $env:TARGET_VERSION
+
+      - name: Report failure
+        if: failure()
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_VERSION: ${{ steps.target.outputs.version }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          $version = if ($env:TARGET_VERSION) { $env:TARGET_VERSION } else { 'unknown' }
+          ./scripts/ci-report-failure.ps1 -Version $version -RunUrl $env:RUN_URL

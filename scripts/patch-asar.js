@@ -101,10 +101,21 @@ function patchMain(source) {
   if (!text.includes(protocolOld)) fail('main.js protocol anchor not found');
   text = text.replace(protocolOld, protocolNew);
 
-  const hostEnvOld = '\t\t\tenv: desktopNodeEnvironment(this.node, void 0, this.environment),';
-  const hostEnvNew = '\t\t\tenv: desktopNodeEnvironment(this.node, void 0, { ...this.environment, USERPROFILE: join(__dshPortableRoot, "home"), HOME: this.environment.HOME || this.environment.USERPROFILE, LOCALAPPDATA: join(__dshPortableRoot, "home", "AppData", "Local") }),';
-  if (!text.includes(hostEnvOld)) fail('main.js host environment anchor not found');
-  text = text.replace(hostEnvOld, hostEnvNew);
+  // 0.2.x passed this.environment; 0.4.x passes a local `environment` variable.
+  // Accept both spellings so the patch keeps working across that refactor.
+  const hostEnvVariants = [
+    { old: '\t\t\tenv: desktopNodeEnvironment(this.node, void 0, this.environment),', source: 'this.environment' },
+    { old: '\t\t\tenv: desktopNodeEnvironment(this.node, void 0, environment),', source: 'environment' },
+  ];
+  let hostEnvPatched = false;
+  for (const variant of hostEnvVariants) {
+    if (!text.includes(variant.old)) continue;
+    const newLine = '\t\t\tenv: desktopNodeEnvironment(this.node, void 0, { ...' + variant.source + ', USERPROFILE: join(__dshPortableRoot, "home"), HOME: ' + variant.source + '.HOME || ' + variant.source + '.USERPROFILE, LOCALAPPDATA: join(__dshPortableRoot, "home", "AppData", "Local") }),';
+    text = text.replace(variant.old, newLine);
+    hostEnvPatched = true;
+    break;
+  }
+  if (!hostEnvPatched) fail('main.js host environment anchor not found');
 
   return Buffer.from(text, 'utf8');
 }
@@ -215,6 +226,9 @@ function verifyArchive(outPath) {
 
     const markers = [
       ['lib/main.js', '__dshPortableRoot'],
+      ['lib/main.js', 'DSH_HOME ??='],
+      ['lib/main.js', 'DSH_DESKTOP_REGISTER_PROTOCOL'],
+      ['lib/main.js', 'USERPROFILE: join(__dshPortableRoot, "home")'],
       [TYPES_DIR, 'portableHome'],
       [CONTROLLER, 'portableHome'],
     ];

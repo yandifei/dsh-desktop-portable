@@ -5,7 +5,7 @@
 **DeepSeek Harness, portable.** Unzip and run — no installer, no registry writes.
 Sessions, credentials, plugins, caches and the first-run workspace all stay on the drive.
 
-[![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D4?style=flat-square&logo=windows11&logoColor=white)](https://github.com/yandifei/dsh-desktop-portable/releases/latest) [![Release](https://img.shields.io/github/v/release/yandifei/dsh-desktop-portable?include_prereleases&style=flat-square&label=release&color=4D6BFE)](https://github.com/yandifei/dsh-desktop-portable/releases/latest) [![Downloads](https://img.shields.io/github/downloads/yandifei/dsh-desktop-portable/total?style=flat-square&color=4D6BFE)](https://github.com/yandifei/dsh-desktop-portable/releases/latest) [![Upstream check](https://github.com/yandifei/dsh-desktop-portable/actions/workflows/upstream-check.yml/badge.svg)](https://github.com/yandifei/dsh-desktop-portable/actions/workflows/upstream-check.yml) [![License](https://img.shields.io/badge/license-MIT-2EA44F?style=flat-square)](LICENSE)
+[![Platform](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D4?style=flat-square&logo=windows11&logoColor=white)](https://github.com/yandifei/dsh-desktop-portable/releases/latest) [![Release](https://img.shields.io/github/v/release/yandifei/dsh-desktop-portable?include_prereleases&style=flat-square&label=release&color=4D6BFE)](https://github.com/yandifei/dsh-desktop-portable/releases/latest) [![Downloads](https://img.shields.io/github/downloads/yandifei/dsh-desktop-portable/total?style=flat-square&color=4D6BFE)](https://github.com/yandifei/dsh-desktop-portable/releases/latest) [![Auto release](https://github.com/yandifei/dsh-desktop-portable/actions/workflows/release.yml/badge.svg)](https://github.com/yandifei/dsh-desktop-portable/actions/workflows/release.yml) [![License](https://img.shields.io/badge/license-MIT-2EA44F?style=flat-square)](LICENSE)
 
 [简体中文](README.md) · **English**
 
@@ -54,8 +54,8 @@ friends next to the executable.
 **Verify before extracting:**
 
 ```powershell
-Get-FileHash .\DSH-Desktop-Portable-0.2.2-rc.5-win-x64.zip -Algorithm SHA256
-Get-Content .\DSH-Desktop-Portable-0.2.2-rc.5-win-x64.zip.sha256
+Get-FileHash .\DSH-Desktop-Portable-0.4.0-rc.2-win-x64.zip -Algorithm SHA256
+Get-Content .\DSH-Desktop-Portable-0.4.0-rc.2-win-x64.zip.sha256
 ```
 
 The two hashes must match. For troubleshooting, see [docs/troubleshooting.md](docs/troubleshooting.md).
@@ -117,6 +117,8 @@ session data itself is preserved.
 
 ## 🔄 Updating
 
+GitHub Actions checks the official feed every hour: when a new version appears and the portable patches match, it builds, verifies, smoke-tests and publishes a latest Release automatically; if a patch anchor no longer matches it opens an issue.
+
 Run `Update-Harness.cmd` (or `Update-Harness.ps1`) from the package root, with DeepSeek Harness closed:
 
 1. resolve the newest Windows x64 installer from the official feed;
@@ -155,7 +157,7 @@ pwsh scripts/build.ps1 -Version latest
 pwsh scripts/build.ps1 -Version latest -NoArchive
 
 # verify an artifact: checksum, required files, no personal data
-pwsh scripts/verify-release.ps1 -Zip dist\DSH-Desktop-Portable-0.2.2-rc.5-win-x64.zip
+pwsh scripts/verify-release.ps1 -Zip dist\DSH-Desktop-Portable-0.4.0-rc.2-win-x64.zip
 ```
 
 Output lands in `dist/` as a zip plus a `.sha256`. See [docs/build.md](docs/build.md) for the full flow and for

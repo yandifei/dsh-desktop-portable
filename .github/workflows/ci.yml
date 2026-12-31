@@ -1,0 +1,33 @@
+name: ci
+
+# 每次推送或 PR 时只校验补丁锚点是否仍匹配最新官方 payload（不产出压缩包）。
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check-patch-anchors:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify patch anchors against the newest official payload
+        shell: pwsh
+        run: ./scripts/build.ps1 -Version latest -NoArchive

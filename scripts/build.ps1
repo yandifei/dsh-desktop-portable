@@ -2,7 +2,7 @@
 #
 # Usage:
 #   pwsh scripts/build.ps1                 # latest version from the official nightly feed
-#   pwsh scripts/build.ps1 -Version 0.2.2-rc.5
+#   pwsh scripts/build.ps1 -Version 0.4.0-rc.2
 #
 # The script downloads the official installer, verifies SHA-512 and Authenticode,
 # extracts it without running it, applies the portable patches, and writes a zip
@@ -81,18 +81,37 @@ function Get-Feed([string]$url) {
     return [pscustomobject]@{ Version = $published; Url = $fileUrl; Sha512 = $sha512 }
 }
 
+function Resolve-PinnedRelease([string]$version, $feed) {
+    if ($feed.Version -eq $version) {
+        return [pscustomobject]@{ Version = $feed.Version; Url = $feed.Url; Sha512 = $feed.Sha512 }
+    }
+    $candidates = @()
+    if ($feed.Url) {
+        $feedBase = ($feed.Url -replace '/[^/]+$', '')
+        $candidates += ($feedBase + '/deepseek-harness-' + $version + '-win-x64.exe')
+    }
+    $candidates += ($downloadBase + '/stable/deepseek-harness-' + $version + '-win-x64.exe')
+    $candidates += ($downloadBase + '/deepseek-harness-' + $version + '-win-x64.exe')
+    foreach ($candidate in ($candidates | Select-Object -Unique)) {
+        try {
+            $probe = Invoke-WebRequest -Uri $candidate -Method Head -UseBasicParsing -TimeoutSec 30
+            if ($probe.StatusCode -eq 200) {
+                return [pscustomobject]@{ Version = $version; Url = $candidate; Sha512 = $null }
+            }
+        } catch { }
+    }
+    throw ('Cannot find an official installer for version ' + $version + ' (feed offers ' + $feed.Version + ').')
+}
+
 try {
     New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
 
     Write-Step 'Resolving the official release'
+    $feed = Get-Feed $feedUrl
     if ($Version -eq 'latest') {
-        $release = Get-Feed $feedUrl
+        $release = $feed
     } else {
-        $release = [pscustomobject]@{
-            Version  = $Version
-            Url      = ($downloadBase + '/deepseek-harness-' + $Version + '-win-x64.exe')
-            Sha512   = $null
-        }
+        $release = Resolve-PinnedRelease $Version $feed
     }
     Write-Host ('Version: ' + $release.Version)
 

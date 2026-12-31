@@ -5,7 +5,7 @@
 **DeepSeek Harness 的 Windows 便携版**：解压即用，不跑安装器、不写注册表，
 会话 / 凭据 / 插件 / 缓存 / 默认工作区全部留在 U 盘里。
 
-[![平台](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D4?style=flat-square&logo=windows11&logoColor=white)](https://github.com/yandifei/dsh-desktop-portable/releases/latest) [![版本](https://img.shields.io/github/v/release/yandifei/dsh-desktop-portable?include_prereleases&style=flat-square&label=release&color=4D6BFE)](https://github.com/yandifei/dsh-desktop-portable/releases/latest) [![下载量](https://img.shields.io/github/downloads/yandifei/dsh-desktop-portable/total?style=flat-square&color=4D6BFE)](https://github.com/yandifei/dsh-desktop-portable/releases/latest) [![上游兼容检查](https://github.com/yandifei/dsh-desktop-portable/actions/workflows/upstream-check.yml/badge.svg)](https://github.com/yandifei/dsh-desktop-portable/actions/workflows/upstream-check.yml) [![许可证](https://img.shields.io/badge/license-MIT-2EA44F?style=flat-square)](LICENSE)
+[![平台](https://img.shields.io/badge/Windows-10%20%2F%2011%20x64-0078D4?style=flat-square&logo=windows11&logoColor=white)](https://github.com/yandifei/dsh-desktop-portable/releases/latest) [![版本](https://img.shields.io/github/v/release/yandifei/dsh-desktop-portable?include_prereleases&style=flat-square&label=release&color=4D6BFE)](https://github.com/yandifei/dsh-desktop-portable/releases/latest) [![下载量](https://img.shields.io/github/downloads/yandifei/dsh-desktop-portable/total?style=flat-square&color=4D6BFE)](https://github.com/yandifei/dsh-desktop-portable/releases/latest) [![自动发布](https://github.com/yandifei/dsh-desktop-portable/actions/workflows/release.yml/badge.svg)](https://github.com/yandifei/dsh-desktop-portable/actions/workflows/release.yml) [![许可证](https://img.shields.io/badge/license-MIT-2EA44F?style=flat-square)](LICENSE)
 
 **简体中文** · [English](README.en.md)
 
@@ -46,8 +46,8 @@
 **解压前先校验：**
 
 ```powershell
-Get-FileHash .\DSH-Desktop-Portable-0.2.2-rc.5-win-x64.zip -Algorithm SHA256
-Get-Content .\DSH-Desktop-Portable-0.2.2-rc.5-win-x64.zip.sha256
+Get-FileHash .\DSH-Desktop-Portable-0.4.0-rc.2-win-x64.zip -Algorithm SHA256
+Get-Content .\DSH-Desktop-Portable-0.4.0-rc.2-win-x64.zip.sha256
 ```
 
 两行哈希一致再解压。更细的排障见 [docs/troubleshooting.md](docs/troubleshooting.md)。
@@ -108,6 +108,8 @@ Get-Content .\DSH-Desktop-Portable-0.2.2-rc.5-win-x64.zip.sha256
 
 ## 🔄 更新
 
+本仓库的 GitHub Actions 每小时检查一次官方 feed：发现新版本且便携补丁匹配时，自动构建、校验、启动自检并发布 latest Release；补丁锚点不匹配时会自动创建 issue 提醒。
+
 双击包内的 `Update-Harness.cmd`（或 `Update-Harness.ps1`），保持 DeepSeek Harness 已关闭：
 
 1. 从官方 feed 解析最新的 Windows x64 安装包；
@@ -144,7 +146,7 @@ pwsh scripts/build.ps1 -Version latest
 pwsh scripts/build.ps1 -Version latest -NoArchive
 
 # 验证成品：校验和、必需文件、是否混入个人数据
-pwsh scripts/verify-release.ps1 -Zip dist\DSH-Desktop-Portable-0.2.2-rc.5-win-x64.zip
+pwsh scripts/verify-release.ps1 -Zip dist\DSH-Desktop-Portable-0.4.0-rc.2-win-x64.zip
 ```
 
 产物在 `dist/`，包含 zip 和 `.sha256`。构建流程与固定版本的写法见 [docs/build.md](docs/build.md)。

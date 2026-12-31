@@ -64,6 +64,12 @@ try {
     }
     Write-Host 'No personal runtime data found.'
 
+    $nsisLeftovers = @($names | Where-Object { $_ -like '$PLUGINSDIR/*' })
+    if ($nsisLeftovers.Count -gt 0) {
+        throw ('The archive contains NSIS staging leftovers ($PLUGINSDIR).')
+    }
+    Write-Host 'No NSIS staging leftovers.'
+
     # --- the asar must actually be loadable -------------------------------------------------
     # A shifted data section rewrites every file by a few bytes but keeps the offsets and
     # integrity blocks self-consistent, so a damaged archive still looks "complete". The
@@ -134,6 +140,9 @@ try {
 
             $markers = @(
                 @{ Path = 'lib/main.js'; Text = '__dshPortableRoot' },
+                @{ Path = 'lib/main.js'; Text = 'DSH_HOME ??=' },
+                @{ Path = 'lib/main.js'; Text = 'DSH_DESKTOP_REGISTER_PROTOCOL' },
+                @{ Path = 'lib/main.js'; Text = 'USERPROFILE: join(__dshPortableRoot, "home")' },
                 @{ Path = 'dsh/node_modules/@deepseek-ai/dsh-api-workspace-controller/lib/types/default-directory.js'; Text = 'portableHome' },
                 @{ Path = 'dsh/node_modules/@deepseek-ai/dsh-api-workspace-controller/lib/index.js'; Text = 'portableHome' }
             )
